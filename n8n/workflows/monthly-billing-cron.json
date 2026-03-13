@@ -1,0 +1,77 @@
+{
+  "name": "VeraLingua – Monatlicher Abrechnungslauf",
+  "nodes": [
+    {
+      "name": "Cron – 1. des Monats",
+      "type": "n8n-nodes-base.cron",
+      "position": [240, 300],
+      "parameters": {
+        "triggerTimes": {
+          "item": [{ "mode": "everyMonth", "dayOfMonth": 1, "hour": 6, "minute": 0 }]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Berechne Vormonat",
+      "type": "n8n-nodes-base.set",
+      "position": [440, 300],
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "period_month",
+              "value": "={{ new Date(new Date().setMonth(new Date().getMonth() - 1)).getMonth() + 1 }}"
+            },
+            {
+              "name": "period_year",
+              "value": "={{ new Date(new Date().setMonth(new Date().getMonth() - 1)).getFullYear() }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Erstelle Abrechnungslauf",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [660, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.VMP_BASE_URL }}/api/billing/credit-runs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "period_month", "value": "={{ $json.period_month }}" },
+            { "name": "period_year", "value": "={{ $json.period_year }}" }
+          ]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Benachrichtige Admin",
+      "type": "n8n-nodes-base.resend",
+      "position": [880, 300],
+      "parameters": {
+        "fromEmail": "system@veralingua.de",
+        "toEmail": "={{ $env.ADMIN_EMAIL }}",
+        "subject": "Abrechnungslauf {{ $json.period_month }}/{{ $json.period_year }} erstellt",
+        "html": "<h2>Monatlicher Abrechnungslauf erstellt</h2><p>Der automatische Abrechnungslauf für <strong>{{ $json.period_month }}/{{ $json.period_year }}</strong> wurde erstellt.</p><p>Status: <strong>Entwurf</strong></p><p>Bitte prüfen und freigeben unter: {{ $env.VMP_BASE_URL }}/abrechnung</p>"
+      },
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Cron – 1. des Monats": { "main": [[{ "node": "Berechne Vormonat", "type": "main", "index": 0 }]] },
+    "Berechne Vormonat": { "main": [[{ "node": "Erstelle Abrechnungslauf", "type": "main", "index": 0 }]] },
+    "Erstelle Abrechnungslauf": { "main": [[{ "node": "Benachrichtige Admin", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

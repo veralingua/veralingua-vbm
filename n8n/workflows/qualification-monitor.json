@@ -1,0 +1,153 @@
+{
+  "name": "VeraLingua – Qualifikations-Monitor (täglich)",
+  "nodes": [
+    {
+      "name": "Cron – Täglich 07:00",
+      "type": "n8n-nodes-base.cron",
+      "position": [240, 300],
+      "parameters": {
+        "triggerTimes": {
+          "item": [{ "mode": "everyDay", "hour": 7, "minute": 0 }]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Lade ablaufende Qualifikationen",
+      "type": "n8n-nodes-base.supabase",
+      "position": [460, 300],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "qualifications",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "expiry_date",
+              "condition": "lte",
+              "keyValue": "={{ new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0] }}"
+            },
+            {
+              "keyName": "expiry_date",
+              "condition": "gte",
+              "keyValue": "={{ new Date().toISOString().split('T')[0] }}"
+            },
+            {
+              "keyName": "verified",
+              "condition": "eq",
+              "keyValue": "true"
+            }
+          ]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Prüfe ob Ergebnisse",
+      "type": "n8n-nodes-base.if",
+      "position": [680, 300],
+      "parameters": {
+        "conditions": {
+          "number": [{ "value1": "={{ $json.length }}", "operation": "largerThan", "value2": 0 }]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Lade MA-Daten",
+      "type": "n8n-nodes-base.supabase",
+      "position": [900, 200],
+      "parameters": {
+        "operation": "get",
+        "tableId": "employees",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.employee_id }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Sende Warnung an MA",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1120, 200],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.N8N_BASE_URL }}/webhook/employee-email-trigger",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "trigger", "value": "QUALIFIKATION_ABLAUF_30T" },
+            { "name": "employee_id", "value": "={{ $json.employee_id }}" },
+            { "name": "employee_name", "value": "={{ $json.name }}" },
+            { "name": "employee_email", "value": "={{ $json.email }}" },
+            { "name": "qualification", "value": "={{ $json.type }}" },
+            { "name": "language", "value": "={{ $json.language }}" },
+            { "name": "expiry_date", "value": "={{ $json.expiry_date }}" }
+          ]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Admin-Zusammenfassung",
+      "type": "n8n-nodes-base.resend",
+      "position": [1120, 400],
+      "parameters": {
+        "fromEmail": "system@veralingua.de",
+        "toEmail": "={{ $env.ADMIN_EMAIL }}",
+        "subject": "Qualifikations-Monitor: {{ $json.count }} Ablaufwarnungen",
+        "html": "<h2>Qualifikationen laufen ab</h2><p><strong>{{ $json.count }}</strong> Qualifikationen laufen innerhalb der nächsten 30 Tage ab.</p><p>Details unter: {{ $env.VMP_BASE_URL }}/mitarbeiter</p>"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Callback VMP",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1340, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.VMP_BASE_URL }}/api/webhooks/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-n8n-secret", "value": "={{ $env.N8N_WEBHOOK_SECRET }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "action", "value": "qualification_expiring" },
+            { "name": "payload", "value": "={{ JSON.stringify({ employee_ids: $json.employee_ids, count: $json.count }) }}" }
+          ]
+        }
+      },
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Cron – Täglich 07:00": { "main": [[{ "node": "Lade ablaufende Qualifikationen", "type": "main", "index": 0 }]] },
+    "Lade ablaufende Qualifikationen": { "main": [[{ "node": "Prüfe ob Ergebnisse", "type": "main", "index": 0 }]] },
+    "Prüfe ob Ergebnisse": {
+      "main": [
+        [{ "node": "Lade MA-Daten", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Lade MA-Daten": { "main": [[{ "node": "Sende Warnung an MA", "type": "main", "index": 0 }]] },
+    "Sende Warnung an MA": { "main": [[{ "node": "Admin-Zusammenfassung", "type": "main", "index": 0 }]] },
+    "Admin-Zusammenfassung": { "main": [[{ "node": "Callback VMP", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

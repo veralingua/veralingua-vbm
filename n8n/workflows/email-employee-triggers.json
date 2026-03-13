@@ -1,0 +1,183 @@
+{
+  "name": "VeraLingua – MA E-Mail-Trigger",
+  "nodes": [
+    {
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "position": [240, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "employee-email-trigger",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Route by Trigger",
+      "type": "n8n-nodes-base.switch",
+      "position": [460, 300],
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.trigger }}",
+        "rules": {
+          "rules": [
+            { "value2": "AUFTRAG_ANFRAGE" },
+            { "value2": "AUFTRAG_BESTAETIGT" },
+            { "value2": "AUFTRAG_STORNIERT" },
+            { "value2": "EINSATZ_ERINNERUNG_24H" },
+            { "value2": "EINSATZ_ERINNERUNG_2H" },
+            { "value2": "NACHWEIS_ERINNERUNG" },
+            { "value2": "GUTSCHRIFT_VERFUEGBAR" },
+            { "value2": "QUALIFIKATION_ABLAUF_30T" }
+          ]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "AUFTRAG_ANFRAGE",
+      "type": "n8n-nodes-base.resend",
+      "position": [720, 60],
+      "parameters": {
+        "fromEmail": "auftraege@veralingua.de",
+        "toEmail": "={{ $json.employee_email }}",
+        "subject": "Neuer Einsatz: {{ $json.date }} – {{ $json.languages }}",
+        "html": "<h2>Neuer Einsatz verfügbar</h2><p>Hallo {{ $json.employee_name }},</p><p>für folgenden Einsatz suchen wir einen Dolmetscher:</p><table><tr><td><strong>Datum:</strong></td><td>{{ $json.date }}</td></tr><tr><td><strong>Sprachen:</strong></td><td>{{ $json.source_language }} → {{ $json.target_language }}</td></tr><tr><td><strong>Ort:</strong></td><td>{{ $json.location }}</td></tr><tr><td><strong>Kunde:</strong></td><td>{{ $json.client_name }}</td></tr></table><p>Bitte bestätigen oder lehnen Sie den Einsatz ab.</p><p>Mit freundlichen Grüßen<br>VeraLingua Team</p>"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "AUFTRAG_BESTAETIGT",
+      "type": "n8n-nodes-base.resend",
+      "position": [720, 160],
+      "parameters": {
+        "fromEmail": "auftraege@veralingua.de",
+        "toEmail": "={{ $json.employee_email }}",
+        "subject": "Einsatz bestätigt: {{ $json.date }}",
+        "html": "<h2>Einsatz bestätigt</h2><p>Hallo {{ $json.employee_name }},</p><p>Ihr Einsatz am <strong>{{ $json.date }}</strong> wurde verbindlich bestätigt.</p><table><tr><td><strong>Sprachen:</strong></td><td>{{ $json.source_language }} → {{ $json.target_language }}</td></tr><tr><td><strong>Ort:</strong></td><td>{{ $json.location }}</td></tr><tr><td><strong>Beginn:</strong></td><td>{{ $json.start_time }}</td></tr></table><p>Bitte seien Sie pünktlich vor Ort. Bei Verhinderung melden Sie sich bitte umgehend.</p><p>Mit freundlichen Grüßen<br>VeraLingua Team</p>"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "AUFTRAG_STORNIERT",
+      "type": "n8n-nodes-base.resend",
+      "position": [720, 260],
+      "parameters": {
+        "fromEmail": "auftraege@veralingua.de",
+        "toEmail": "={{ $json.employee_email }}",
+        "subject": "Einsatz storniert: {{ $json.date }}",
+        "html": "<h2>Einsatz storniert</h2><p>Hallo {{ $json.employee_name }},</p><p>der Einsatz am <strong>{{ $json.date }}</strong> wurde leider storniert.</p><p>Grund: {{ $json.reason }}</p><p>Mit freundlichen Grüßen<br>VeraLingua Team</p>"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "EINSATZ_ERINNERUNG_24H",
+      "type": "n8n-nodes-base.resend",
+      "position": [720, 360],
+      "parameters": {
+        "fromEmail": "erinnerung@veralingua.de",
+        "toEmail": "={{ $json.employee_email }}",
+        "subject": "Erinnerung: Einsatz morgen – {{ $json.date }}",
+        "html": "<h2>Erinnerung: Einsatz morgen</h2><p>Hallo {{ $json.employee_name }},</p><p>wir möchten Sie an Ihren Einsatz morgen erinnern:</p><table><tr><td><strong>Datum:</strong></td><td>{{ $json.date }}</td></tr><tr><td><strong>Uhrzeit:</strong></td><td>{{ $json.start_time }}</td></tr><tr><td><strong>Ort:</strong></td><td>{{ $json.location }}</td></tr></table><p>Mit freundlichen Grüßen<br>VeraLingua Team</p>"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "EINSATZ_ERINNERUNG_2H",
+      "type": "n8n-nodes-base.resend",
+      "position": [720, 460],
+      "parameters": {
+        "fromEmail": "erinnerung@veralingua.de",
+        "toEmail": "={{ $json.employee_email }}",
+        "subject": "In 2 Stunden: Einsatz {{ $json.location }}",
+        "html": "<h2>Einsatz in 2 Stunden</h2><p>Hallo {{ $json.employee_name }},</p><p>Ihr Einsatz beginnt in 2 Stunden.</p><table><tr><td><strong>Uhrzeit:</strong></td><td>{{ $json.start_time }}</td></tr><tr><td><strong>Ort:</strong></td><td>{{ $json.location }}</td></tr></table><p>Bitte bestätigen Sie Ihre Anfahrt über die App.</p><p>Mit freundlichen Grüßen<br>VeraLingua Team</p>"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "NACHWEIS_ERINNERUNG",
+      "type": "n8n-nodes-base.resend",
+      "position": [720, 560],
+      "parameters": {
+        "fromEmail": "nachweise@veralingua.de",
+        "toEmail": "={{ $json.employee_email }}",
+        "subject": "Arbeitsnachweis ausstehend – {{ $json.date }}",
+        "html": "<h2>Arbeitsnachweis ausstehend</h2><p>Hallo {{ $json.employee_name }},</p><p>für Ihren Einsatz am <strong>{{ $json.date }}</strong> liegt uns noch kein Arbeitsnachweis vor.</p><p>Bitte reichen Sie den Nachweis zeitnah ein, damit die Abrechnung erfolgen kann.</p><p>Mit freundlichen Grüßen<br>VeraLingua Team</p>"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "GUTSCHRIFT_VERFUEGBAR",
+      "type": "n8n-nodes-base.resend",
+      "position": [720, 660],
+      "parameters": {
+        "fromEmail": "abrechnung@veralingua.de",
+        "toEmail": "={{ $json.employee_email }}",
+        "subject": "Gutschrift {{ $json.period }} verfügbar",
+        "html": "<h2>Ihre Gutschrift ist verfügbar</h2><p>Hallo {{ $json.employee_name }},</p><p>Ihre Gutschrift für <strong>{{ $json.period }}</strong> wurde erstellt.</p><p><strong>Betrag:</strong> {{ $json.amount }} EUR</p><p>Die Auszahlung erfolgt in Kürze auf Ihr hinterlegtes Konto.</p><p>Mit freundlichen Grüßen<br>VeraLingua Team</p>"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "QUALIFIKATION_ABLAUF_30T",
+      "type": "n8n-nodes-base.resend",
+      "position": [720, 760],
+      "parameters": {
+        "fromEmail": "verwaltung@veralingua.de",
+        "toEmail": "={{ $json.employee_email }}",
+        "subject": "Qualifikation läuft ab: {{ $json.qualification }} – {{ $json.expiry_date }}",
+        "html": "<h2>Qualifikation läuft bald ab</h2><p>Hallo {{ $json.employee_name }},</p><p>Ihre Qualifikation <strong>{{ $json.qualification }} ({{ $json.language }})</strong> läuft am <strong>{{ $json.expiry_date }}</strong> ab.</p><p>Bitte erneuern Sie Ihre Qualifikation rechtzeitig und senden uns das aktualisierte Dokument zu.</p><p>Mit freundlichen Grüßen<br>VeraLingua Team</p>"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Log to VMP",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [960, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.VMP_BASE_URL }}/api/webhooks/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-n8n-secret", "value": "={{ $env.N8N_WEBHOOK_SECRET }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "action", "value": "email_sent" },
+            { "name": "payload", "value": "={{ JSON.stringify({ trigger: $json.trigger, recipient_type: 'EMPLOYEE', recipient_id: $json.employee_id, success: true, details: { email: $json.employee_email } }) }}" }
+          ]
+        }
+      },
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": { "main": [[{ "node": "Route by Trigger", "type": "main", "index": 0 }]] },
+    "Route by Trigger": {
+      "main": [
+        [{ "node": "AUFTRAG_ANFRAGE", "type": "main", "index": 0 }],
+        [{ "node": "AUFTRAG_BESTAETIGT", "type": "main", "index": 0 }],
+        [{ "node": "AUFTRAG_STORNIERT", "type": "main", "index": 0 }],
+        [{ "node": "EINSATZ_ERINNERUNG_24H", "type": "main", "index": 0 }],
+        [{ "node": "EINSATZ_ERINNERUNG_2H", "type": "main", "index": 0 }],
+        [{ "node": "NACHWEIS_ERINNERUNG", "type": "main", "index": 0 }],
+        [{ "node": "GUTSCHRIFT_VERFUEGBAR", "type": "main", "index": 0 }],
+        [{ "node": "QUALIFIKATION_ABLAUF_30T", "type": "main", "index": 0 }]
+      ]
+    },
+    "AUFTRAG_ANFRAGE": { "main": [[{ "node": "Log to VMP", "type": "main", "index": 0 }]] },
+    "AUFTRAG_BESTAETIGT": { "main": [[{ "node": "Log to VMP", "type": "main", "index": 0 }]] },
+    "AUFTRAG_STORNIERT": { "main": [[{ "node": "Log to VMP", "type": "main", "index": 0 }]] },
+    "EINSATZ_ERINNERUNG_24H": { "main": [[{ "node": "Log to VMP", "type": "main", "index": 0 }]] },
+    "EINSATZ_ERINNERUNG_2H": { "main": [[{ "node": "Log to VMP", "type": "main", "index": 0 }]] },
+    "NACHWEIS_ERINNERUNG": { "main": [[{ "node": "Log to VMP", "type": "main", "index": 0 }]] },
+    "GUTSCHRIFT_VERFUEGBAR": { "main": [[{ "node": "Log to VMP", "type": "main", "index": 0 }]] },
+    "QUALIFIKATION_ABLAUF_30T": { "main": [[{ "node": "Log to VMP", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

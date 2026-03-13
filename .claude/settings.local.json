@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run:*)",
+      "Bash(cd \"C:/dev_claude/veralingua-vbm/apps/vmp\" && npx tsc --noEmit 2>&1 | head -60)",
+      "Bash(cd \"C:/dev_claude/veralingua-vbm/apps/vmp\" && npx tsc --noEmit 2>&1 | head -40)",
+      "Bash(cd \"C:/dev_claude/veralingua-vbm/apps/vmp\" && npx tsc --noEmit 2>&1)"
+    ]
+  }
+}

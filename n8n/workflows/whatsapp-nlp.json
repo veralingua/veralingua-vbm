@@ -1,0 +1,14 @@
+{
+  "name": "VeraLingua – WhatsApp NLP (Phase 2)",
+  "nodes": [
+    {
+      "name": "PLACEHOLDER",
+      "type": "n8n-nodes-base.noOp",
+      "position": [240, 300],
+      "parameters": {}
+    }
+  ],
+  "connections": {},
+  "settings": { "executionOrder": "v1" },
+  "_comment": "Phase 2 – Eingehende WhatsApp-Nachrichten → Intent-Erkennung → Absage/Zusage verarbeiten."
+}
